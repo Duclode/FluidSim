@@ -86,16 +86,16 @@ bool window_2{false};
 bool imguiMode{true};  // input mode
 
 // @simulation.globals
+bool runSimulation{false};
 const float PI{3.14159265359f};
 float GRAVITY{9.81f};
-float particleRadius{1.0f};
-// Size of the simulation boundary (width, height)
-glm::vec2 boundarySize{15.0f, 10.0f};
+glm::vec2 boundarySize{15.0f, 10.0f}; // Size of the simulation boundary (width, height)
 float collisionDamping{0.8f};
-int numParticles{10};
+float particleRadius{1.0f};
 float particleSpacing{0.1f};  // Spacing between particles in the grid layout
-glm::vec2 particlePositions[100] = {};
-glm::vec2 particleVelocities[100] = {};
+int numParticles{10};
+glm::vec2 particlePositions[200] = {};
+glm::vec2 particleVelocities[200] = {};
 
 int main() {
     //==========================================================================
@@ -296,6 +296,9 @@ int main() {
     // shader configuration
     // --------------------
 
+    int prevNumParticles = numParticles;
+    float prevParticleRadius = particleRadius;
+    float prevParticleSpacing = particleSpacing;
     initParticles();  // Initialize particle positions and velocities
     // render loop
     // -----------
@@ -322,6 +325,18 @@ int main() {
         // draw gui
         renderGUI();
         showFrameRateUI();
+
+        //reinit particles if the number of particles has changed
+        if (
+            prevNumParticles != numParticles
+            || prevParticleRadius != particleRadius
+            || prevParticleSpacing != particleSpacing
+        ) {
+            initParticles();
+            prevNumParticles = numParticles;
+            prevParticleRadius = particleRadius;
+            prevParticleSpacing = particleSpacing;
+        }
 
         // render
         // ------
@@ -362,9 +377,12 @@ int main() {
         for (unsigned int i{0}; i < static_cast<unsigned int>(numParticles);
              i++) {
             glm::mat4 model{1.0f};
-            particleVelocities[i] +=
-                glm::vec2(0.0f, -1.0f) * GRAVITY * deltaTime;
-            particlePositions[i] += particleVelocities[i] * deltaTime;
+            if (runSimulation) {
+                // Update particle positions based on velocity and gravity
+                particleVelocities[i] +=
+                    glm::vec2(0.0f, -1.0f) * GRAVITY * deltaTime;
+                particlePositions[i] += particleVelocities[i] * deltaTime;
+            }
             model =
                 glm::translate(model, glm::vec3(particlePositions[i], 0.0f));
 
@@ -418,8 +436,6 @@ int main() {
     // ------------------------------------------------------------------
     glfwDestroyWindow(window);
     // free particle memory
-    delete[] particlePositions;
-    delete[] particleVelocities;
     glfwTerminate();
     return 0;
 }
@@ -439,8 +455,8 @@ void initParticles() {
     // spacing is the center-to-center distance between particles (diameter +
     // extra spacing)
     float spacing = particleRadius + particleSpacing;
-    particlePositions[100] = {};
-    particleVelocities[100] = {};
+    particlePositions[200] = {};
+    particleVelocities[200] = {};
 
     for (int i{0}; i < numParticles; ++i) {
         float x =
@@ -653,7 +669,7 @@ void renderGUI() {
             "clear color",
             (float*)&clear_color);  // Edit 3 floats representing a color
         ImGui::SliderFloat("Gravity", &GRAVITY, 0.0f, 20.0f);
-        ImGui::SliderFloat("Particle Radius", &particleRadius, 0.1f, 5.0f);
+        ImGui::SliderFloat("Particle Radius", &particleRadius, 0.1f, 1.0f);
         ImGui::SliderInt("Number of Particles", &numParticles, 1, 100);
         ImGui::SliderFloat("Particle Spacing", &particleSpacing, 0.0f, 1.0f);
         ImGui::SliderFloat("Collision Damping", &collisionDamping, 0.0f, 1.0f);
@@ -662,7 +678,14 @@ void renderGUI() {
                             50.0f);
         ImGui::Text("Boundary Size: %.2f x %.2f", boundarySize.x,
                     boundarySize.y);
-        if (ImGui::Button("Reset Particles")) {
+        if (ImGui::Button("Run Simulation")) {
+            runSimulation = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Pause")) {
+            runSimulation = false;
+        }
+        if (ImGui::Button("Reset")) {
             initParticles();
         }
         // ImGui::Text("Position, R: %f, G: %f, B: %f", positionss[0],
@@ -722,7 +745,7 @@ void UI2() {
     ImGui::Begin("Win 2", &window_2, ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::Text("Win 2");
 
-    static ImGuiSliderFlags sliderFlags{ImGuiSliderFlags_None};
+    // static ImGuiSliderFlags sliderFlags{ImGuiSliderFlags_None};
     static ImGuiTreeNodeFlags nodeFlags{ImGuiTreeNodeFlags_SpanAvailWidth |
                                         ImGuiTreeNodeFlags_Framed};
     if (ImGui::TreeNodeEx("Node 1", nodeFlags)) {
