@@ -63,7 +63,7 @@ ImVec4 clear_color{ImVec4(0.1f, 0.1f, 0.1f, 1.0f)};
 
 // @cameras.globals
 Camera freeCamera(glm::vec3(-4.2f, 5.8f, 7.5f), glm::vec3(0.0f, 1.0f, 0.0f),
-                  -90.0f, -25.0f, FREE);
+                  -90.0f, -25.0f, STATIONARY);
 // Camera pendulumCamera(glm::vec3(-3.8f, 1.9f, 0.25f), glm::vec3(0.0f, 1.0f,
 // 0.0f), -90.0f, -25.0f, STATIONARY);
 Camera* currentCamera = &freeCamera;
@@ -94,8 +94,8 @@ glm::vec2 boundarySize{15.0f, 10.0f};
 float collisionDamping{0.8f};
 int numParticles{10};
 float particleSpacing{0.1f};  // Spacing between particles in the grid layout
-glm::vec2* particlePositions = nullptr;
-glm::vec2* particleVelocities = nullptr;
+glm::vec2 particlePositions[100] = {};
+glm::vec2 particleVelocities[100] = {};
 
 int main() {
     //==========================================================================
@@ -429,8 +429,6 @@ int main() {
 // Initializes the particle system with the specified parameters.
 //==============================================================================
 void initParticles() {
-    // delete old arrays to prevent memory leak
-    delete[] particlePositions;
     // place particles in a grid layout
     // particlesPerRow: number of particles in each row (closest integer <=
     // sqrt(numParticles))
@@ -441,8 +439,8 @@ void initParticles() {
     // spacing is the center-to-center distance between particles (diameter +
     // extra spacing)
     float spacing = particleRadius + particleSpacing;
-    particlePositions = new glm::vec2[numParticles];
-    particleVelocities = new glm::vec2[numParticles];
+    particlePositions[100] = {};
+    particleVelocities[100] = {};
 
     for (int i{0}; i < numParticles; ++i) {
         float x =
